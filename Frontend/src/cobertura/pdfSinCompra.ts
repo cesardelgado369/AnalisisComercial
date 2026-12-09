@@ -53,6 +53,8 @@ export async function descargarSinCompraPdf(p: PedidoPdfSinCompra) {
   if (!porVendedor.length) throw new SinClientesPdf()
 
   const titulo = p.chip === 'dejaronDeComprar' ? 'Dejaron de comprar' : `Sin compra en ${nombreMes(mes)}`
+  // El título grande de cada hoja (Cesar, 09/12)
+  const tituloGrande = p.chip === 'dejaronDeComprar' ? 'CLIENTES QUE DEJARON DE COMPRAR' : `CLIENTES SIN COMPRA EN ${nombreMes(mes).toUpperCase()}`
   const logo = await logoParaPdf(logoMadomi).catch(() => null)
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' })
   const ancho = doc.internal.pageSize.getWidth()
@@ -65,13 +67,14 @@ export async function descargarSinCompraPdf(p: PedidoPdfSinCompra) {
     const nombre = nombrePropio(v.nombre)
     let y = MARGEN + 2
 
-    doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(GRIS)
-    doc.text(`${titulo.toUpperCase()} · MADOMI PASTAS`, MARGEN, y + 2)
+    doc.setFont('helvetica', 'bold').setFontSize(16).setTextColor(NEGRO)
+    doc.text(tituloGrande, MARGEN, y + 4)
+    doc.setFont('helvetica', 'normal')
     if (logo) {
-      const altoLogo = 7
-      doc.addImage(logo.datos, 'PNG', ancho - MARGEN - altoLogo * logo.proporcion, MARGEN - 4, altoLogo * logo.proporcion, altoLogo, 'logo-madomi')
+      const altoLogo = 8
+      doc.addImage(logo.datos, 'PNG', ancho - MARGEN - altoLogo * logo.proporcion, MARGEN - 3, altoLogo * logo.proporcion, altoLogo, 'logo-madomi')
     }
-    y += 5
+    y += 9
 
     const datos: [string, string][] = [
       ['VENDEDOR', nombre],
@@ -96,10 +99,9 @@ export async function descargarSinCompraPdf(p: PedidoPdfSinCompra) {
       y += 5
     }
 
-    // La lista, con la referencia de los círculos
-    doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(NEGRO).text(titulo, MARGEN, y)
+    // La referencia de los círculos (el título ya está arriba, grande)
     doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(70)
-    const xLeyenda = MARGEN + doc.getTextWidth(titulo) * (11 / 8) + 8
+    const xLeyenda = MARGEN + 2.2
     circulo(doc, xLeyenda, y - 1.2, true)
     doc.text('compró', xLeyenda + 3.5, y)
     circulo(doc, xLeyenda + 18, y - 1.2, false)
