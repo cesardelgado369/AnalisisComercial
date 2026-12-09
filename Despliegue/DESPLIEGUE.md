@@ -116,6 +116,14 @@ tendencia) y sin el Ranking; Nuevo foco por pasos y sin meta (la meta de un foco
 `da3fed6`). Sin migraciones. Verificado: `/api/sesion` 401, la página 200 con el bundle en `1.8.2`, los tres
 contenedores en `1.8.2`, la API sin errores, `X-Robots-Tag: noindex`.
 
+**Versión `1.9.1`, publicada el 09/12** (OK de Cesar en el chat del front, que la publicó con `publicar.sh` porque no
+había sesión del back abierta; imágenes desde `git archive` del tag `v1.9.1` = `2a05593`; backup antes:
+`AnalisisComercial_20261209_1714.bak.gz`). En Cobertura, con el chip Dejaron de comprar o Sin compra, el PDF por
+vendedor de esos clientes (título grande, dirección y un círculo por mes, en blanco y negro; pedido de Checho). La
+`v1.9.0` (`ad1abbd`) no se publicó: era lo mismo sin el título grande. Solo front, sin migraciones. Verificado:
+`/api/sesion` 401, la página 200 con el bundle en `1.9.1`, los tres contenedores en `1.9.1`, la API sin errores,
+`X-Robots-Tag: noindex`.
+
 ```
 navegador ─ HTTPS ─ Nginx del host ─┬─ /plataforma/…  → portal de la plataforma (127.0.0.1:8090) → su API
                                     └─ todo lo demás  → analisis-prod-web (127.0.0.1:8098)
