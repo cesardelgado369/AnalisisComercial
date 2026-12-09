@@ -38,7 +38,7 @@ export class SinClientesPdf extends Error {
 }
 
 /** El logo como PNG achicado (lado mayor `maxPx`), con su proporción (como las hojas de ruta de De Ruta). */
-async function logoParaPdf(url: string, maxPx = 480): Promise<{ datos: string; proporcion: number }> {
+export async function logoParaPdf(url: string, maxPx = 480): Promise<{ datos: string; proporcion: number }> {
   const img = new Image()
   img.src = url
   await img.decode()
@@ -50,7 +50,7 @@ async function logoParaPdf(url: string, maxPx = 480): Promise<{ datos: string; p
   return { datos: lienzo.toDataURL('image/png'), proporcion: img.naturalWidth / img.naturalHeight }
 }
 
-const nombreArchivo = (t: string) =>
+export const nombreArchivo = (t: string) =>
   t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase()
 
 /**
@@ -265,7 +265,7 @@ export async function descargarFocosPdf(p: PedidoPdfFocos) {
 }
 
 /** El círculo de un foco: lleno (negro, con el tilde) si compró; vacío si todavía no. */
-function circulo(doc: import('jspdf').jsPDF, cx: number, cy: number, lleno: boolean) {
+export function circulo(doc: import('jspdf').jsPDF, cx: number, cy: number, lleno: boolean) {
   const r = 2.1
   if (lleno) {
     doc.setFillColor(35, 35, 35).circle(cx, cy, r, 'F')

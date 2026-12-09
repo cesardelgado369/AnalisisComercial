@@ -1,8 +1,9 @@
-import { Suspense, lazy, useCallback } from 'react'
+import { Suspense, lazy, useCallback, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { ApiError } from '../api/client'
 import type { ChipCobertura, Cobertura } from '../api/types'
 import { useConsulta } from '../api/useConsulta'
-import { BarraFiltros, deLista, useFiltrosComerciales } from '../comercial/filtros'
+import { BarraFiltros, deLista, unidadVisible, useFiltrosComerciales } from '../comercial/filtros'
 import { Chips, SinClientes } from '../comercial/lista'
 import { TituloTarjeta } from '../comercial/TituloTarjeta'
 import { ErrorCarga } from '../components/ErrorCarga'
@@ -11,7 +12,7 @@ import { LoadingDefault } from '../components/loading/LoadingDefault'
 import { formatoEntero, nombreMes } from '../utils/formato'
 import { useRecordarAltura } from '../utils/useRecordarAltura'
 import { BuscadorCobertura } from './BuscadorCobertura'
-import { CHIPS, textoChip } from './estados'
+import { CHIPS, DIAS_VISITA, textoChip } from './estados'
 import { PorVendedor } from './PorVendedor'
 import { ResumenCobertura } from './ResumenCobertura'
 import { TablaCobertura, type Orden } from './TablaCobertura'
@@ -68,6 +69,31 @@ export function CoberturaPage() {
   const mesFinal = vigentes?.meses.length ? nombreMes(vigentes.meses[vigentes.meses.length - 1]) : null
   const filtrado = !!busqueda || chip !== 'todos'
 
+  // El PDF de los que dejaron de comprar o sin compra, por vendedor (Checho, 09/12: «para que le pueda dar a los chicos»)
+  const [pdf, setPdf] = useState<{ generando: boolean; error: string | null }>({ generando: false, error: null })
+  const chipPdf = chip === 'dejaronDeComprar' || chip === 'sinCompraMesActual' ? chip : null
+  const deUnVendedor = filtros.vendedor !== null || sesion.vendedores.filter((v) => !v.esCasa).length === 1
+  async function bajarPdf() {
+    if (!chipPdf || pdf.generando) return
+    setPdf({ generando: true, error: null })
+    try {
+      const { descargarSinCompraPdf } = await import('./pdfSinCompra')
+      // Los filtros y el mes de la pantalla, sin búsqueda ni la categoría A, B o C (es solo del dueño)
+      const q = new URLSearchParams(consulta)
+      for (const clave of ['busqueda', 'abc', 'chip']) q.delete(clave)
+      const dia = DIAS_VISITA.find((d) => d.codigo === filtros.dia)?.nombre
+      await descargarSinCompraPdf({
+        chip: chipPdf,
+        consulta: q,
+        vendedores: sesion.vendedores.filter((v) => !v.esCasa && (filtros.vendedor === null || v.id === filtros.vendedor)),
+        filtrosTexto: [dia, filtros.unidad ? unidadVisible(filtros.unidad) : null].filter(Boolean).join(' · ') || null,
+      })
+      setPdf({ generando: false, error: null })
+    } catch (e) {
+      setPdf({ generando: false, error: textoFallaPdf(e) })
+    }
+  }
+
   const selectorVista = (
     <Segmentado
       etiqueta="Cómo ver los clientes"
@@ -118,8 +144,19 @@ export function CoberturaPage() {
             onElegir={elegirChip}
           />
           <BuscadorCobertura busqueda={busqueda} onBuscar={buscar} />
+          {chipPdf && !!vigentes?.clientes.length && (
+            <button type="button" className="btn foco-pdf" onClick={() => void bajarPdf()} disabled={pdf.generando}>
+              <span className="icono icono-chico" aria-hidden>picture_as_pdf</span>
+              {pdf.generando ? 'Armando el PDF…' : deUnVendedor ? 'Descargar PDF' : 'PDF por vendedor'}
+            </button>
+          )}
           {selectorVista}
         </div>
+        {pdf.error && chipPdf && (
+          <p className="aviso aviso-error foco-pdf-error" role="alert">
+            {pdf.error}
+          </p>
+        )}
 
         <div className="cob-cuerpo">
           {errores.length > 0 ? (
@@ -152,6 +189,17 @@ export function CoberturaPage() {
       </div>
     </section>
   )
+}
+
+/** El aviso de un PDF que no salió: qué pasó y qué hacer; lo técnico, a la consola. */
+function textoFallaPdf(error: unknown) {
+  console.error('PDF de clientes sin compra', error)
+  if (error instanceof Error && error.name === 'SinClientesPdf') return 'No hay clientes con estos filtros para armar el PDF. Sacá algún filtro y probá de nuevo.'
+  if (error instanceof ApiError) return `No se pudo armar el PDF: ${error.mensajes.join(' ')}`
+  const texto = error instanceof Error ? error.message : String(error)
+  if (/dynamically imported module|importing a module script failed|failed to fetch/i.test(texto))
+    return 'No se pudo armar el PDF porque la app se actualizó mientras tenías la página abierta. Recargá la página (F5) y bajalo de nuevo.'
+  return 'No se pudo armar el PDF. Probá de nuevo; si vuelve a fallar, recargá la página (F5).'
 }
 
 /** Mientras llega la primera respuesta: el esqueleto de la tabla (sin animación si se pide menos movimiento). */
